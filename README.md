@@ -1,5 +1,7 @@
 # k8s-security-lab
 
+[![CI](https://github.com/aidarshakirovr/k8s-security-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/aidarshakirovr/k8s-security-lab/actions/workflows/ci.yml)
+
 Лаборатория по безопасности Kubernetes на одном ноутбуке: пять реальных атак на кластер, для каждой видно, **как это ловит Falco** и **как это блокирует Kyverno**.
 
 > **Только для изолированной лабы.** Запускайте на отдельной машине или в виртуальной машине, где kind можно создать и снести. Не запускайте на общем Docker-хосте и никогда против реального кластера: сценарии создают privileged-поды и повышают права. Ноды kind это privileged-контейнеры, поэтому граница «нода и хост» слабее, чем на реальном железе. Скрипты отказываются работать, если текущий контекст kubectl не `kind-k8s-sec-lab`.
