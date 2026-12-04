@@ -1,0 +1,13 @@
+[lab] сценарий 01-privileged-hostpath-escape: применяю политики
+NAME                                  AGE   READY
+lab-01-disallow-privileged-hostpath   8s    true
+
+== Уязвимый манифест должен быть отклонён
++ kubectl apply -f attacks/01-privileged-hostpath-escape/vulnerable.yaml
+admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy lab-01-disallow-privileged-hostpath failed: Privileged-контейнеры запрещены (T1611).
+OK: заблокировано Kyverno (vulnerable.yaml)
+
+== Безопасный манифест должен пройти
++ kubectl apply -f attacks/01-privileged-hostpath-escape/hardened.yaml
+pod/debug-tools created
+OK: разрешено (hardened.yaml)

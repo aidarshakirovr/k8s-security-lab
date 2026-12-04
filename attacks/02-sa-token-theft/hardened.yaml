@@ -1,0 +1,14 @@
+# Безопасная версия: токен не монтируется.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: webapp
+  namespace: lab
+  labels:
+    app: webapp
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: app
+      image: curlimages/curl:8.11.1
+      command: ["sleep", "3600"]

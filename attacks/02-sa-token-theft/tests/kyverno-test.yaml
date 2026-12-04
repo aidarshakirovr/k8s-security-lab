@@ -1,0 +1,17 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: lab-02
+policies:
+  - ../policy.yaml
+resources:
+  - resources.yaml
+results:
+  - policy: lab-02-require-no-automount-sa-token
+    isValidatingPolicy: true
+    resources: [webapp]
+    result: fail
+  - policy: lab-02-require-no-automount-sa-token
+    isValidatingPolicy: true
+    resources: [webapp-hardened, operator-allowed]
+    result: pass

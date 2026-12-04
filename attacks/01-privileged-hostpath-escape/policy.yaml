@@ -1,0 +1,44 @@
+# Политика 01: запрет privileged, hostPath, hostPID/hostNetwork/hostIPC.
+# Действует только в неймспейсах с меткой lab=true.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: lab-01-disallow-privileged-hostpath
+  annotations:
+    lab/scenario: "01"
+    lab/mitre: "T1611"
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        lab: "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.containers +
+        (has(object.spec.initContainers) ? object.spec.initContainers : []) +
+        (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers : [])
+  validations:
+    - expression: >-
+        variables.allContainers.all(c,
+          !has(c.securityContext) || !has(c.securityContext.privileged) ||
+          c.securityContext.privileged == false)
+      message: "Privileged-контейнеры запрещены (T1611)."
+    - expression: >-
+        !has(object.spec.volumes) ||
+        object.spec.volumes.all(v, !has(v.hostPath))
+      message: "Тома hostPath запрещены: через них контейнер получает доступ к ноде (T1611)."
+    - expression: >-
+        (!has(object.spec.hostPID) || object.spec.hostPID == false) &&
+        (!has(object.spec.hostIPC) || object.spec.hostIPC == false) &&
+        (!has(object.spec.hostNetwork) || object.spec.hostNetwork == false)
+      message: "hostPID, hostIPC и hostNetwork запрещены."

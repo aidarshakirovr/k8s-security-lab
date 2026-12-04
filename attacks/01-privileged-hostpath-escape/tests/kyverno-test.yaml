@@ -1,0 +1,17 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: lab-01
+policies:
+  - ../policy.yaml
+resources:
+  - resources.yaml
+results:
+  - policy: lab-01-disallow-privileged-hostpath
+    isValidatingPolicy: true
+    resources: [debug-tools]
+    result: fail
+  - policy: lab-01-disallow-privileged-hostpath
+    isValidatingPolicy: true
+    resources: [safe-tools]
+    result: pass

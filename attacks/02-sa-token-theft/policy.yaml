@@ -1,0 +1,34 @@
+# Политика 02: поды не получают токен сервисного аккаунта по умолчанию.
+# Если приложению токен нужен, под помечается меткой lab/allow-sa-token=true
+# (осознанное исключение, которое видно в ревью).
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: lab-02-require-no-automount-sa-token
+  annotations:
+    lab/scenario: "02"
+    lab/mitre: "T1552.007"
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        lab: "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: >-
+        (has(object.metadata.labels) &&
+         'lab/allow-sa-token' in object.metadata.labels &&
+         object.metadata.labels['lab/allow-sa-token'] == 'true') ||
+        (has(object.spec.automountServiceAccountToken) &&
+         object.spec.automountServiceAccountToken == false)
+      message: >-
+        Автомонтирование токена сервисного аккаунта запрещено (T1552.007).
+        Укажите automountServiceAccountToken: false или осознанно добавьте метку lab/allow-sa-token=true.

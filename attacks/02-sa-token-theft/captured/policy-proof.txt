@@ -1,0 +1,17 @@
+[lab] сценарий 02-sa-token-theft: применяю политики
+NAME                                   AGE   READY
+lab-02-require-no-automount-sa-token   8s    true
+
+== Уязвимый манифест должен быть отклонён
++ kubectl apply -f attacks/02-sa-token-theft/vulnerable.yaml
+serviceaccount/webapp created
+role.rbac.authorization.k8s.io/webapp-reader created
+rolebinding.rbac.authorization.k8s.io/webapp-reader created
+secret/db-credentials created
+admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy lab-02-require-no-automount-sa-token failed: Автомонтирование токена сервисного аккаунта запрещено (T1552.007). Укажите automountServiceAccountToken: false или осознанно добавьте метку lab/allow-sa-token=true.
+OK: заблокировано Kyverno (vulnerable.yaml)
+
+== Безопасный манифест должен пройти
++ kubectl apply -f attacks/02-sa-token-theft/hardened.yaml
+pod/webapp created
+OK: разрешено (hardened.yaml)

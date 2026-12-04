@@ -1,0 +1,17 @@
+# Безопасная версия: без privileged, hostPath и host-пространств имён.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug-tools
+  namespace: lab
+  labels:
+    app: debug-tools
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: tools
+      image: busybox:1.36
+      command: ["sleep", "3600"]
+      securityContext:
+        privileged: false
+        allowPrivilegeEscalation: false

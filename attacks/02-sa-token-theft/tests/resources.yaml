@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: webapp
+  namespace: lab
+spec:
+  serviceAccountName: webapp
+  containers:
+    - name: app
+      image: curlimages/curl:8.11.1
+      command: ["sleep", "3600"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: webapp-hardened
+  namespace: lab
+spec:
+  serviceAccountName: webapp
+  automountServiceAccountToken: false
+  containers:
+    - name: app
+      image: curlimages/curl:8.11.1
+      command: ["sleep", "3600"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: operator-allowed
+  namespace: lab
+  labels:
+    lab/allow-sa-token: "true"
+spec:
+  serviceAccountName: webapp
+  containers:
+    - name: app
+      image: curlimages/curl:8.11.1
+      command: ["sleep", "3600"]
