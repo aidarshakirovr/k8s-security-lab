@@ -3,24 +3,52 @@ kind: Test
 metadata:
   name: lab-04
 policies:
-  - ../policy.yaml
-  - ../policy-clusterrole.yaml
+- ../policy.yaml
+- ../policy-clusterrole.yaml
 resources:
-  - resources.yaml
+- resources.yaml
 results:
-  - policy: lab-04a-deny-cluster-admin-to-sa
-    isValidatingPolicy: true
-    resources: [ci-runner-pwn]
-    result: fail
-  - policy: lab-04a-deny-cluster-admin-to-sa
-    isValidatingPolicy: true
-    resources: [ci-runner-ok, admins-group]
-    result: pass
-  - policy: lab-04b-no-privesc-verbs-in-clusterrole
-    isValidatingPolicy: true
-    resources: [lab-ci-deployer, lab-wildcard]
-    result: fail
-  - policy: lab-04b-no-privesc-verbs-in-clusterrole
-    isValidatingPolicy: true
-    resources: [lab-ci-safe]
-    result: pass
+- policy: lab-04a-deny-cluster-admin-to-sa
+  isValidatingPolicy: true
+  resources:
+  - bad-sa-cluster-admin
+  - bad-group-sa-cluster-admin
+  - bad-user-cluster-admin
+  - bad-user-named-like-admin-group
+  - bad-mixed-cluster-admin
+  - bad-rolebinding-sa-cluster-admin
+  - bad-authenticated-edit
+  - bad-unauthenticated-view
+  - bad-serviceaccounts-edit
+  result: fail
+- policy: lab-04a-deny-cluster-admin-to-sa
+  isValidatingPolicy: true
+  resources:
+  - ok-sa-view
+  - ok-user-view
+  - ok-admins-group
+  - ok-masters-group
+  - ok-authenticated-system-role
+  result: pass
+- policy: lab-04b-no-privesc-verbs-in-clusterrole
+  isValidatingPolicy: true
+  resources:
+  - system:lab-controller
+  result: skip
+- policy: lab-04b-no-privesc-verbs-in-clusterrole
+  isValidatingPolicy: true
+  resources:
+  - bad-cr-bind
+  - bad-cr-escalate
+  - bad-cr-impersonate
+  - bad-cr-wildcard-verb
+  - bad-cr-wildcard-resource
+  - bad-role-escalate
+  - bad-role-wildcard-verb
+  result: fail
+- policy: lab-04b-no-privesc-verbs-in-clusterrole
+  isValidatingPolicy: true
+  resources:
+  - ok-cr-safe
+  - ok-role-safe
+  result: pass

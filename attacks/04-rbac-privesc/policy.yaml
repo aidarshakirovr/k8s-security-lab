@@ -1,9 +1,13 @@
-# Политика 04a: запрет привязывать cluster-admin к сервисным аккаунтам.
-# Блокирует саму эскалацию в момент создания binding, даже если RBAC настроен неверно.
+# Политика 04a: cluster-admin только для групп из allowlist, широкие группы только на system:* роли.
+# Блокирует эскалацию в момент создания binding, даже если RBAC настроен неверно.
+# Действует на весь кластер (ClusterRoleBinding не принадлежит неймспейсу), не только на lab.
+# Не проверяет другие роли с эквивалентными правами (например, свой ClusterRole с '*').
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: lab-04a-deny-cluster-admin-to-sa
+  labels:
+    app.kubernetes.io/part-of: k8s-security-lab
   annotations:
     lab/scenario: "04"
     lab/mitre: "T1098.006"
@@ -19,10 +23,19 @@ spec:
         operations: ["CREATE", "UPDATE"]
         resources: ["clusterrolebindings", "rolebindings"]
   validations:
+    # cluster-admin можно выдавать только группам из allowlist, но не ServiceAccount и не User.
     - expression: >-
-        object.roleRef.name != 'cluster-admin' ||
-        !has(object.subjects) ||
-        !object.subjects.exists(s, s.kind == 'ServiceAccount')
+        object.roleRef.name != 'cluster-admin' || !has(object.subjects) ||
+        object.subjects.all(s, s.kind == 'Group' && s.name in ['platform-admins', 'system:masters'])
       message: >-
-        Привязка cluster-admin к ServiceAccount запрещена (T1098.006).
-        Выдайте узкую роль или оформите исключение через PolicyException.
+        cluster-admin можно привязать только к группам из allowlist (platform-admins, system:masters).
+        Привязка к ServiceAccount, User или другой группе запрещена (T1098.006).
+    # Широкие группы нельзя привязывать ни к какой роли, кроме системных (system:*).
+    - expression: >-
+        object.roleRef.name.startsWith('system:') || !has(object.subjects) ||
+        object.subjects.all(s, !(s.kind == 'Group' &&
+          (s.name in ['system:authenticated', 'system:unauthenticated'] ||
+           s.name.startsWith('system:serviceaccounts'))))
+      message: >-
+        Привязка роли к широким группам (system:authenticated, system:unauthenticated,
+        system:serviceaccounts*) запрещена (T1098.006).

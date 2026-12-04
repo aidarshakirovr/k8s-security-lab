@@ -1,3 +1,5 @@
+# Пример workflow. Токен публикации не имеет права на .github/workflows, поэтому файл лежит здесь.
+# Скопируйте его в .github/workflows/ci.yml. Не запускался в GitHub Actions.
 name: ci
 
 on:
@@ -14,15 +16,19 @@ jobs:
     name: yamllint, falco rules, kyverno test
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Установить yamllint
-        run: pip install yamllint
+        run: pip install yamllint==1.38.0
 
       - name: Установить Kyverno CLI
         run: |
           VER=v1.20.0
-          curl -sL "https://github.com/kyverno/kyverno/releases/download/${VER}/kyverno-cli_${VER}_linux_x86_64.tar.gz" | tar xz kyverno
+          FILE="kyverno-cli_${VER}_linux_x86_64.tar.gz"
+          SHA256=06b8f3ca7b5626473be8fb4d343ad54ab84e317142766f72420e7d44b80942e2
+          curl -fsSL -o "$FILE" "https://github.com/kyverno/kyverno/releases/download/${VER}/${FILE}"
+          echo "${SHA256}  ${FILE}" | sha256sum -c -
+          tar xzf "$FILE" kyverno
           sudo mv kyverno /usr/local/bin/
           kyverno version
 
@@ -38,8 +44,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: helm/kind-action@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
           install_only: true
       - name: Поднять лабу

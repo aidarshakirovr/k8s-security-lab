@@ -23,7 +23,7 @@ CI-аккаунту `ci-runner` выдали право создавать `Clus
 | Правило | Откуда | Что ловит |
 |---|---|---|
 | `LAB Service account token read in container` | `falco/lab-rules.yaml` | чтение токена |
-| `LAB Container connects to Kubernetes API` | `falco/lab-rules.yaml` | вызовы API из контейнера |
+| `LAB Container connects to Kubernetes API` | `falco/lab-rules.yaml` | любые вызовы API из контейнеров лабы |
 
 Важное ограничение: сама смена RBAC в syscall-трафике не видна (TLS). Для детекта `ClusterRoleBinding` на `cluster-admin` нужны аудит-логи Kubernetes и плагин `k8saudit` для Falco. Это следующий шаг, в лабе его нет.
 
@@ -32,8 +32,10 @@ CI-аккаунту `ci-runner` выдали право создавать `Clus
 ## Как это блокирует Kyverno
 
 Две политики:
-- `policy.yaml`, `lab-04a-deny-cluster-admin-to-sa`: запрещает привязывать `cluster-admin` к ServiceAccount (`ClusterRoleBinding` и `RoleBinding`). Останавливает саму атаку.
-- `policy-clusterrole.yaml`, `lab-04b-no-privesc-verbs-in-clusterrole`: запрещает в `ClusterRole` глаголы `bind`, `escalate`, `impersonate` и `*`. Останавливает ошибочную конфигурацию (системные роли исключены).
+- `policy.yaml`, `lab-04a-deny-cluster-admin-to-sa`: `cluster-admin` можно привязать только к группам из allowlist (`platform-admins`, `system:masters`), а не к ServiceAccount, User или другой группе; широкие группы (`system:authenticated`, `system:unauthenticated`, `system:serviceaccounts*`) нельзя привязывать ни к чему, кроме ролей `system:*`. Проверяются `ClusterRoleBinding` и `RoleBinding`. Останавливает саму атаку, в том числе вариант с `kind: Group` и `kind: User` (проверено вживую: без политики такой binding создаётся).
+- `policy-clusterrole.yaml`, `lab-04b-no-privesc-verbs-in-clusterrole`: запрещает в `ClusterRole` и `Role` глаголы `bind`, `escalate`, `impersonate` и `*`, а также `*` в ресурсах. Останавливает ошибочную конфигурацию. Системные роли исключены по имени (`system:`, `kyverno*`, `admin`, `edit`, `view`, `cluster-admin`), это обходится именованием роли.
+
+Область действия: обе политики кластерные (ClusterRole и ClusterRoleBinding не принадлежат неймспейсу), они не ограничены меткой `lab=true`. Поэтому они существуют в кластере только на время `make verify N=04` и `make verify-all`, а `make clean` и скрипты их снимают. Постоянно держать их в кластере с чужими Helm-чартами не стоит: чарт с `*` в verbs будет отклонён.
 
 Безопасный вариант манифеста: [`hardened.yaml`](hardened.yaml).
 
@@ -41,8 +43,8 @@ CI-аккаунту `ci-runner` выдали право создавать `Clus
 
 ## Тесты
 
-`tests/kyverno-test.yaml`: 6 проверок (опасные и безопасные binding и роли). Запуск без кластера: `make policy-test`.
+`tests/kyverno-test.yaml`: 24 проверки. Плохие binding: ServiceAccount, Group `system:serviceaccounts:lab`, User, User с именем как у разрешённой группы, смешанный список субъектов, RoleBinding, широкие группы на `edit` и `view`. Плохие роли: `bind`, `escalate`, `impersonate`, `*` в verbs, `*` в resources, `Role` с `escalate` и `*`. Безопасные binding и роли, плюс системная роль, пропускаемая по имени (результат `skip`). Запуск без кластера: `make policy-test`.
 
 ## Ограничения
 
-Политики блокируют только известные пути эскалации. RBAC всё равно нужно ревьюить, например, `kubectl auth can-i --list` и инструменты вроде `rbac-tool`.
+Политики блокируют только известные пути эскалации: `cluster-admin` и широкие группы. Другую роль с эквивалентными правами (например, свой `ClusterRole` со звёздочками) 04a не заметит, её ловит только 04b. RBAC всё равно нужно ревьюить, например, `kubectl auth can-i --list` и инструменты вроде `rbac-tool`.

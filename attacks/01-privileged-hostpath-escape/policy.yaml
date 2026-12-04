@@ -1,9 +1,13 @@
 # Политика 01: запрет privileged, hostPath, hostPID/hostNetwork/hostIPC.
 # Действует только в неймспейсах с меткой lab=true.
+# Покрывает и подресурс pods/ephemeralcontainers: kubectl debug --profile=sysadmin
+# (privileged ephemeral-контейнер) тоже отклоняется.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: lab-01-disallow-privileged-hostpath
+  labels:
+    app.kubernetes.io/part-of: k8s-security-lab
   annotations:
     lab/scenario: "01"
     lab/mitre: "T1611"
@@ -20,7 +24,7 @@ spec:
       - apiGroups: [""]
         apiVersions: ["v1"]
         operations: ["CREATE", "UPDATE"]
-        resources: ["pods"]
+        resources: ["pods", "pods/ephemeralcontainers"]
   variables:
     - name: allContainers
       expression: >-

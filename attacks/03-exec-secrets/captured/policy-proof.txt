@@ -17,8 +17,16 @@ OK: разрешено (hardened.yaml)
 
 == kubectl exec в защищённый неймспейс должен быть отклонён
 + kubectl -n lab-prod exec payments -- cat /etc/app-secrets/api-key
-error: unable to upgrade connection: admission webhook "vpol.validate.kyverno.svc-fail-569ef37e" denied the request: Policy lab-03-deny-exec-in-protected-ns failed: kubectl exec и attach в защищённом неймспейсе запрещены (T1609). Для отладки используйте kubectl debug с ephemeral-контейнером через break-glass процедуру.
+error: unable to upgrade connection: admission webhook "vpol.validate.kyverno.svc-fail-569ef37e" denied the request: Policy lab-03-deny-exec-in-protected-ns failed: kubectl exec, attach и kubectl debug (ephemeral-контейнеры) в защищённом неймспейсе запрещены (T1609). Отладка только через break-glass процедуру.
 OK: заблокировано Kyverno (exec в lab-prod)
+
+== Обход через ephemeral-контейнер: kubectl debug в защищённом неймспейсе должен быть отклонён
++ kubectl -n lab-prod debug payments --image=docker.io/library/busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662 --target=app -- sleep 30
+Targeting container "app". If you don't see processes from this container it may be because the container runtime doesn't support this feature.
+Defaulting debug container name to debugger-jcz9z.
+Warning: Non-root user is configured for the entire target Pod, and some capabilities granted by debug profile may not work. Please consider using "--custom" with a custom profile that specifies "securityContext.runAsUser: 0".
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail-569ef37e" denied the request: Policy lab-03-deny-exec-in-protected-ns failed: kubectl exec, attach и kubectl debug (ephemeral-контейнеры) в защищённом неймспейсе запрещены (T1609). Отладка только через break-glass процедуру.
+OK: заблокировано Kyverno (kubectl debug в lab-prod)
 
 == exec в обычный неймспейс lab остаётся разрешённым
 + kubectl -n lab exec exec-ok -- id

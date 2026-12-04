@@ -1,20 +1,24 @@
-# Здесь проверяется политика 03b (секреты в env). Политика запрета exec
-# (policy.yaml) работает на подресурсе pods/exec, его Kyverno CLI не вычисляет,
-# поэтому она проверяется только вживую в `make verify N=03`.
 apiVersion: cli.kyverno.io/v1alpha1
 kind: Test
 metadata:
-  name: lab-03b
+  name: lab-03
 policies:
-  - ../policy-no-secret-env.yaml
+- ../policy-no-secret-env.yaml
 resources:
-  - resources.yaml
+- resources.yaml
 results:
-  - policy: lab-03b-no-secrets-in-env
-    isValidatingPolicy: true
-    resources: [payments, payments-envfrom]
-    result: fail
-  - policy: lab-03b-no-secrets-in-env
-    isValidatingPolicy: true
-    resources: [payments-volume]
-    result: pass
+- policy: lab-03b-no-secrets-in-env
+  isValidatingPolicy: true
+  resources:
+  - bad-env
+  - bad-envfrom
+  - bad-init-env
+  - bad-init-envfrom
+  - bad-ephemeral-env
+  result: fail
+- policy: lab-03b-no-secrets-in-env
+  isValidatingPolicy: true
+  resources:
+  - ok-volume
+  - ok-plain-env
+  result: pass

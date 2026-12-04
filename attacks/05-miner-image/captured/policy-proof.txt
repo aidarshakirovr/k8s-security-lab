@@ -18,3 +18,19 @@ OK: разрешено (hardened.yaml)
 + kubectl -n lab run evil --image=quay.io/evil/xmrig:latest --restart=Never
 Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy lab-05b-trusted-registries-only failed: Образ не из доверенного реестра (docker.io/library, registry.k8s.io, ghcr.io/aidarshakirovr) (T1204.003).; Policy lab-05a-require-hardened-container failed: Нужен readOnlyRootFilesystem: true, иначе вредонос может записать себя на диск (T1496).
 OK: заблокировано Kyverno (quay.io/evil/xmrig:latest)
+
+== Обход через ephemeral-контейнер: kubectl debug с недоверенным образом должен быть отклонён
++ kubectl -n lab debug worker --image=quay.io/evil/xmrig:1.0 --target=worker -- sleep 30
+Targeting container "worker". If you don't see processes from this container it may be because the container runtime doesn't support this feature.
+Defaulting debug container name to debugger-74llz.
+Warning: Non-root user is configured for the entire target Pod, and some capabilities granted by debug profile may not work. Please consider using "--custom" with a custom profile that specifies "securityContext.runAsUser: 0".
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy lab-05b-trusted-registries-only failed: Образ не из доверенного реестра (docker.io/library, registry.k8s.io, ghcr.io/aidarshakirovr) (T1204.003).; Policy lab-05a-require-hardened-container failed: Нужен readOnlyRootFilesystem: true, иначе вредонос может записать себя на диск (T1496).
+OK: заблокировано Kyverno (kubectl debug с quay.io)
+
+== Ephemeral-контейнер без жёсткого securityContext (профиль по умолчанию) тоже отклоняется
++ kubectl -n lab debug worker --image=docker.io/library/busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662 --target=worker -- sleep 30
+Targeting container "worker". If you don't see processes from this container it may be because the container runtime doesn't support this feature.
+Defaulting debug container name to debugger-w55c9.
+Warning: Non-root user is configured for the entire target Pod, and some capabilities granted by debug profile may not work. Please consider using "--custom" with a custom profile that specifies "securityContext.runAsUser: 0".
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy lab-05a-require-hardened-container failed: Нужен readOnlyRootFilesystem: true, иначе вредонос может записать себя на диск (T1496).
+OK: заблокировано Kyverno (kubectl debug без securityContext)

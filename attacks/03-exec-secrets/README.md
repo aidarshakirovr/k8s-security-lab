@@ -22,7 +22,7 @@ MITRE ATT&CK for Containers: **T1609 Container Administration Command, T1552.001
 
 | Правило | Откуда | Что ловит |
 |---|---|---|
-| `LAB Shell spawned by exec in container` | `falco/lab-rules.yaml` | shell, пришедший через exec |
+| `LAB Shell spawned in container` | `falco/lab-rules.yaml` | shell не как процесс 1 |
 | `LAB Application secret read in container` | `falco/lab-rules.yaml` | чтение `/etc/app-secrets/*` и `/proc/*/environ` не процессом 1 |
 
 Реальные алерты, снятые с кластера: [`captured/falco-alerts.txt`](captured/falco-alerts.txt).
@@ -30,7 +30,7 @@ MITRE ATT&CK for Containers: **T1609 Container Administration Command, T1552.001
 ## Как это блокирует Kyverno
 
 Две политики:
-- `policy.yaml`, `lab-03-deny-exec-in-protected-ns`: запрещает `CONNECT` на `pods/exec` и `pods/attach` в неймспейсах с меткой `exec-protected=true`.
+- `policy.yaml`, `lab-03-deny-exec-in-protected-ns`: запрещает `CONNECT` на `pods/exec` и `pods/attach` и изменение `pods/ephemeralcontainers` (то есть `kubectl debug`) в неймспейсах с меткой `exec-protected=true`. Без последнего `kubectl debug` обходил бы запрет exec: проверено вживую, без политики debug-контейнер запускается рядом с процессом `payments`.
 - `policy-no-secret-env.yaml`, `lab-03b-no-secrets-in-env`: запрещает секреты в `env` и `envFrom`, чтобы их нельзя было вытащить из `/proc/1/environ`.
 
 Безопасный вариант манифеста: [`hardened.yaml`](hardened.yaml).
@@ -39,8 +39,8 @@ MITRE ATT&CK for Containers: **T1609 Container Administration Command, T1552.001
 
 ## Тесты
 
-`tests/kyverno-test.yaml` проверяет политику 03b (3 пода). Политику запрета exec Kyverno CLI не вычисляет (подресурс `pods/exec`), поэтому она проверяется вживую в `make verify N=03`. Запуск без кластера: `make policy-test`.
+`tests/kyverno-test.yaml` проверяет политику 03b (5 плохих и 2 безопасных пода: `env`, `envFrom`, init и ephemeral-контейнеры). Политику 03 Kyverno CLI не вычисляет (подресурсы `pods/exec` и `pods/ephemeralcontainers`), поэтому она проверяется только вживую в `make verify N=03`: exec и `kubectl debug` в `lab-prod` отклонены, exec в `lab` разрешён. Запуск без кластера: `make policy-test`.
 
 ## Ограничения
 
-Запрет exec ломает и легитимную отладку. Для этого нужен break-glass процесс (`kubectl debug` с ephemeral-контейнером по заявке).
+Запрет exec и debug ломает и легитимную отладку, поэтому нужен break-glass процесс (например, временно снять метку `exec-protected` с неймспейса по заявке). Детект в Falco это эвристика по системным вызовам: правило `LAB Shell spawned in container` не отличает `kubectl exec` от любого скрипта, запускающего `sh -c`, и не видит `kubectl exec -- cat ...` (не shell). Точная детекция `pods/exec` и чтения секретов через API это аудит Kubernetes и плагин `k8saudit` (поле `ka.target.subresource`), в лабе его нет.

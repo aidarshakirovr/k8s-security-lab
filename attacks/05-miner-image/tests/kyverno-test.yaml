@@ -3,24 +3,54 @@ kind: Test
 metadata:
   name: lab-05
 policies:
-  - ../policy.yaml
-  - ../policy-registry.yaml
+- ../policy.yaml
+- ../policy-registry.yaml
 resources:
-  - resources.yaml
+- resources.yaml
 results:
-  - policy: lab-05a-require-hardened-container
-    isValidatingPolicy: true
-    resources: [miner-sim]
-    result: fail
-  - policy: lab-05a-require-hardened-container
-    isValidatingPolicy: true
-    resources: [hardened-worker]
-    result: pass
-  - policy: lab-05b-trusted-registries-only
-    isValidatingPolicy: true
-    resources: [evil-registry, untagged-short-name]
-    result: fail
-  - policy: lab-05b-trusted-registries-only
-    isValidatingPolicy: true
-    resources: [miner-sim, hardened-worker, pinned-digest]
-    result: pass
+- policy: lab-05a-require-hardened-container
+  isValidatingPolicy: true
+  resources:
+  - bad-rootfs-writable
+  - bad-rootfs-unset
+  - bad-root
+  - bad-caps-not-all
+  - bad-privesc
+  - bad-init-weak
+  - bad-ephemeral-weak
+  - miner-sim
+  result: fail
+- policy: lab-05a-require-hardened-container
+  isValidatingPolicy: true
+  resources:
+  - ok-hardened
+  - ok-container-level-nonroot
+  - bad-registry
+  - bad-short-name
+  - ok-library-tag
+  - ok-k8s-registry
+  - ok-digest-ghcr
+  - ok-tag-and-digest
+  result: pass
+- policy: lab-05b-trusted-registries-only
+  isValidatingPolicy: true
+  resources:
+  - bad-registry
+  - bad-short-name
+  - bad-latest
+  - bad-no-tag
+  - bad-init-registry
+  - bad-ephemeral-registry
+  result: fail
+- policy: lab-05b-trusted-registries-only
+  isValidatingPolicy: true
+  resources:
+  - ok-library-tag
+  - ok-k8s-registry
+  - ok-digest-ghcr
+  - ok-tag-and-digest
+  - ok-hardened
+  - miner-sim
+  - bad-rootfs-writable
+  - bad-privesc
+  result: pass

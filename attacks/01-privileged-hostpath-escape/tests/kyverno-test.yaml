@@ -3,15 +3,25 @@ kind: Test
 metadata:
   name: lab-01
 policies:
-  - ../policy.yaml
+- ../policy.yaml
 resources:
-  - resources.yaml
+- resources.yaml
 results:
-  - policy: lab-01-disallow-privileged-hostpath
-    isValidatingPolicy: true
-    resources: [debug-tools]
-    result: fail
-  - policy: lab-01-disallow-privileged-hostpath
-    isValidatingPolicy: true
-    resources: [safe-tools]
-    result: pass
+- policy: lab-01-disallow-privileged-hostpath
+  isValidatingPolicy: true
+  resources:
+  - bad-privileged
+  - bad-privileged-init
+  - bad-privileged-ephemeral
+  - bad-hostpath
+  - bad-hostpid
+  - bad-hostipc
+  - bad-hostnetwork
+  - debug-tools
+  result: fail
+- policy: lab-01-disallow-privileged-hostpath
+  isValidatingPolicy: true
+  resources:
+  - safe-tools
+  - safe-tools-plain
+  result: pass

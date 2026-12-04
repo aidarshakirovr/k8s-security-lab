@@ -11,3 +11,21 @@ OK: заблокировано Kyverno (vulnerable.yaml)
 + kubectl apply -f attacks/01-privileged-hostpath-escape/hardened.yaml
 pod/debug-tools created
 OK: разрешено (hardened.yaml)
+
+== Обход через ephemeral-контейнер: kubectl debug --profile=sysadmin (privileged) должен быть отклонён
++ kubectl -n lab debug debug-tools --image=docker.io/library/busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662 --target=tools --profile=sysadmin -- sleep 30
+Targeting container "tools". If you don't see processes from this container it may be because the container runtime doesn't support this feature.
+Defaulting debug container name to debugger-p4dj6.
+Warning: Non-root user is configured for the entire target Pod, and some capabilities granted by debug profile may not work. Please consider using "--custom" with a custom profile that specifies "securityContext.runAsUser: 0".
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy lab-01-disallow-privileged-hostpath failed: Privileged-контейнеры запрещены (T1611).
+OK: заблокировано Kyverno (kubectl debug sysadmin)
+
+== Область действия: тот же опасный под вне неймспейсов с меткой lab=true не затрагивается
++ kubectl -n default run scope-check --image=docker.io/library/busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662 --restart=Never --overrides={"spec":{"hostPID":true}} -- sleep 5
+pod/scope-check created
+OK: разрешено (hostPID-под в default)
+
+== Контроллеры: privileged-Deployment отклоняется сразу (Kyverno autogen для Deployment, StatefulSet и др.)
++ kubectl -n lab apply -f -
+admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy lab-01-disallow-privileged-hostpath failed: Privileged-контейнеры запрещены (T1611).
+OK: заблокировано Kyverno (privileged Deployment)

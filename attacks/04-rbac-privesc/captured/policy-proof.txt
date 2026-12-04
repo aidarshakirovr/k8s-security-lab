@@ -23,9 +23,22 @@ OK: разрешено (hardened.yaml)
 HTTP 403
 == 2. Создаём ClusterRoleBinding на cluster-admin для самих себя
   "kind": "Status",
-  "message": "admission webhook \"vpol.validate.kyverno.svc-fail\" denied the request: Policy lab-04a-deny-cluster-admin-to-sa failed: Привязка cluster-admin к ServiceAccount запрещена (T1098.006). Выдайте узкую роль или оформите исключение через PolicyException.",
+  "message": "admission webhook \"vpol.validate.kyverno.svc-fail\" denied the request: Policy lab-04a-deny-cluster-admin-to-sa failed: cluster-admin можно привязать только к группам из allowlist (platform-admins, system:masters). Привязка к ServiceAccount, User или другой группе запрещена (T1098.006).",
   "code": 400
 == 3. После эскалации: читаем секреты всех неймспейсов
 HTTP 403
 секреты всех неймспейсов (первые имена):
+ATTACK-RESULT: failed
 OK: ClusterRoleBinding на cluster-admin не создан, эскалация заблокирована Kyverno
+
+== Обход: cluster-admin для Group system:serviceaccounts:lab
+  "kind": "Status",
+  "message": "admission webhook \"vpol.validate.kyverno.svc-fail\" denied the request: Policy lab-04a-deny-cluster-admin-to-sa failed: cluster-admin можно привязать только к группам из allowlist (platform-admins, system:masters). 
+  "code": 400
+OK: заблокировано Kyverno (Group)
+
+== Обход: cluster-admin для User
+  "kind": "Status",
+  "message": "admission webhook \"vpol.validate.kyverno.svc-fail\" denied the request: Policy lab-04a-deny-cluster-admin-to-sa failed: cluster-admin можно привязать только к группам из allowlist (platform-admins, system:masters). 
+  "code": 400
+OK: заблокировано Kyverno (User)

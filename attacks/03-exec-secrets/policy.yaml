@@ -1,10 +1,13 @@
 # Политика 03: запрет kubectl exec и attach в защищённых неймспейсах.
 # Защищённый неймспейс это неймспейс с метками lab=true и exec-protected=true.
-# Отладка в проде идёт через ephemeral-контейнеры или break-glass доступ вне этой политики.
+# Запрещены также ephemeral-контейнеры (kubectl debug). Отладка в проде идёт через
+# break-glass процедуру вне этой политики (например, временное снятие метки неймспейса).
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: lab-03-deny-exec-in-protected-ns
+  labels:
+    app.kubernetes.io/part-of: k8s-security-lab
   annotations:
     lab/scenario: "03"
     lab/mitre: "T1609"
@@ -23,8 +26,14 @@ spec:
         apiVersions: ["v1"]
         operations: ["CONNECT"]
         resources: ["pods/exec", "pods/attach"]
+      # kubectl debug добавляет ephemeral-контейнер через UPDATE подресурса,
+      # без этого правила он обходит запрет exec.
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods/ephemeralcontainers"]
   validations:
     - expression: "false"
       message: >-
-        kubectl exec и attach в защищённом неймспейсе запрещены (T1609).
-        Для отладки используйте kubectl debug с ephemeral-контейнером через break-glass процедуру.
+        kubectl exec, attach и kubectl debug (ephemeral-контейнеры) в защищённом неймспейсе
+        запрещены (T1609). Отладка только через break-glass процедуру.

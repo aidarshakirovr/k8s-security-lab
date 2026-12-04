@@ -1,0 +1,53 @@
+[lab] применяю политики всех сценариев разом
+политик в кластере: 8
+
+== 01-privileged-hostpath-escape
++ kubectl apply -f attacks/01-privileged-hostpath-escape/hardened.yaml
+pod/debug-tools created
+OK: разрешено (hardened.yaml)
++ kubectl apply -f attacks/01-privileged-hostpath-escape/vulnerable.yaml
+admission webhook "vpol.validate.kyverno.svc-fail-46be4ead" denied the request: Policy lab-05a-require-hardened-container failed: Нужен readOnlyRootFilesystem: true, иначе вредонос может записать себя на диск (T1496).; Policy lab-01-disallow-privileged-hostpath failed: Privileged-контейнеры запрещены (T1611).; Policy lab-02-require-no-automount-sa-token failed: Автомонтирование токена сервисного аккаунта запрещено (T1552.007). Укажите automountServiceAccountToken: false или осознанно добавьте метку lab/allow-sa-token=true.
+OK: заблокировано Kyverno (vulnerable.yaml)
+
+== 02-sa-token-theft
++ kubectl apply -f attacks/02-sa-token-theft/hardened.yaml
+pod/webapp created
+OK: разрешено (hardened.yaml)
++ kubectl apply -f attacks/02-sa-token-theft/vulnerable.yaml
+serviceaccount/webapp created
+role.rbac.authorization.k8s.io/webapp-reader created
+rolebinding.rbac.authorization.k8s.io/webapp-reader created
+secret/db-credentials created
+admission webhook "vpol.validate.kyverno.svc-fail-46be4ead" denied the request: Policy lab-05b-trusted-registries-only failed: Образ не из доверенного реестра (docker.io/library, registry.k8s.io, ghcr.io/aidarshakirovr) (T1204.003).; Policy lab-05a-require-hardened-container failed: Нужен readOnlyRootFilesystem: true, иначе вредонос может записать себя на диск (T1496).; Policy lab-02-require-no-automount-sa-token failed: Автомонтирование токена сервисного аккаунта запрещено (T1552.007). Укажите automountServiceAccountToken: false или осознанно добавьте метку lab/allow-sa-token=true.
+OK: заблокировано Kyverno (vulnerable.yaml)
+
+== 03-exec-secrets
++ kubectl apply -f attacks/03-exec-secrets/hardened.yaml
+secret/payments-secrets created
+pod/payments created
+OK: разрешено (hardened.yaml)
++ kubectl apply -f attacks/03-exec-secrets/vulnerable.yaml
+secret/payments-secrets created
+admission webhook "vpol.validate.kyverno.svc-fail-46be4ead" denied the request: Policy lab-03b-no-secrets-in-env failed: Секреты в переменных окружения запрещены (T1552.001). Монтируйте секрет как том.; Policy lab-05a-require-hardened-container failed: Нужен readOnlyRootFilesystem: true, иначе вредонос может записать себя на диск (T1496).
+OK: заблокировано Kyverno (vulnerable.yaml)
+
+== 04-rbac-privesc
++ kubectl apply -f attacks/04-rbac-privesc/hardened.yaml
+serviceaccount/ci-runner created
+clusterrole.rbac.authorization.k8s.io/lab-ci-deployer created
+clusterrolebinding.rbac.authorization.k8s.io/lab-ci-deployer created
+OK: разрешено (hardened.yaml)
++ kubectl apply -f attacks/04-rbac-privesc/vulnerable.yaml
+serviceaccount/ci-runner created
+clusterrolebinding.rbac.authorization.k8s.io/lab-ci-deployer created
+admission webhook "vpol.validate.kyverno.svc-fail-finegrained-lab-04b-no-privesc-verbs-in-clusterrole" denied the request: Policy lab-04b-no-privesc-verbs-in-clusterrole failed: В ClusterRole запрещены глаголы bind, escalate, impersonate и wildcard (T1098.006).
+admission webhook "vpol.validate.kyverno.svc-fail-46be4ead" denied the request: Policy lab-05a-require-hardened-container failed: Нужен readOnlyRootFilesystem: true, иначе вредонос может записать себя на диск (T1496).; Policy lab-02-require-no-automount-sa-token failed: Автомонтирование токена сервисного аккаунта запрещено (T1552.007). Укажите automountServiceAccountToken: false или осознанно добавьте метку lab/allow-sa-token=true.; Policy lab-05b-trusted-registries-only failed: Образ не из доверенного реестра (docker.io/library, registry.k8s.io, ghcr.io/aidarshakirovr) (T1204.003).
+OK: заблокировано Kyverno (vulnerable.yaml)
+
+== 05-miner-image
++ kubectl apply -f attacks/05-miner-image/hardened.yaml
+pod/worker created
+OK: разрешено (hardened.yaml)
++ kubectl apply -f attacks/05-miner-image/vulnerable.yaml
+admission webhook "vpol.validate.kyverno.svc-fail-46be4ead" denied the request: Policy lab-05a-require-hardened-container failed: Нужен readOnlyRootFilesystem: true, иначе вредонос может записать себя на диск (T1496).
+OK: заблокировано Kyverno (vulnerable.yaml)

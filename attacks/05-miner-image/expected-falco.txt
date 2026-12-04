@@ -1,0 +1,3 @@
+Miner-like process
+Binary executed from temp dir
+Executing binary not part of base image

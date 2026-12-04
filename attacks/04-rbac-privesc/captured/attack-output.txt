@@ -12,5 +12,6 @@ HTTP 200
 секреты всех неймспейсов (первые имена):
         "name": "sh.helm.release.v1.falco.v1",
           "name": "falco",
-        "name": "bootstrap-token-abcdef",
-        "name": "kyverno-svc.kyverno.svc.kyverno-tls-ca",
+        "name": "sh.helm.release.v1.falco.v2",
+          "name": "falco",
+ATTACK-RESULT: success

@@ -1,10 +1,14 @@
 # Политика 04b: в ClusterRole нельзя bind, escalate, impersonate и "*".
 # Это превентивная проверка самой ошибки конфигурации RBAC.
-# Системные роли (system:, kyverno*, admin, edit, view, cluster-admin) исключены.
+# Системные роли (system:, kyverno*, admin, edit, view, cluster-admin) исключены по имени:
+# это обходится именованием роли, поэтому политика ловит ошибки, а не злоумышленника с правом
+# создавать роли. Действует на весь кластер (ClusterRole и Role проверяются везде).
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: lab-04b-no-privesc-verbs-in-clusterrole
+  labels:
+    app.kubernetes.io/part-of: k8s-security-lab
   annotations:
     lab/scenario: "04"
     lab/mitre: "T1098.006"
@@ -18,7 +22,7 @@ spec:
       - apiGroups: ["rbac.authorization.k8s.io"]
         apiVersions: ["v1"]
         operations: ["CREATE", "UPDATE"]
-        resources: ["clusterroles"]
+        resources: ["clusterroles", "roles"]
   matchConditions:
     - name: skip-system-roles
       expression: >-

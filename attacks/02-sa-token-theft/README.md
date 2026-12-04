@@ -30,7 +30,7 @@ MITRE ATT&CK for Containers: **T1552.007 Unsecured Credentials: Container API**
 
 ## Как это блокирует Kyverno
 
-`policy.yaml`, `lab-02-require-no-automount-sa-token`: под обязан иметь `automountServiceAccountToken: false`. Осознанное исключение: метка `lab/allow-sa-token=true`, которая видна в ревью.
+`policy.yaml`, `lab-02-require-no-automount-sa-token`: под обязан иметь `automountServiceAccountToken: false`, а projected-том с `serviceAccountToken` запрещён (иначе токен можно вернуть в обход). Осознанное исключение: метка `lab/allow-sa-token=true`, которая видна в ревью.
 
 Безопасный вариант манифеста: [`hardened.yaml`](hardened.yaml).
 
@@ -38,8 +38,8 @@ MITRE ATT&CK for Containers: **T1552.007 Unsecured Credentials: Container API**
 
 ## Тесты
 
-`tests/kyverno-test.yaml`: под с токеном отклоняется, под с `automountServiceAccountToken: false` и под с меткой-исключением проходят. Запуск без кластера: `make policy-test`.
+`tests/kyverno-test.yaml`: 4 плохих пода (токен по умолчанию, `automountServiceAccountToken: true`, projected-том при `false`, метка со значением `false`) и 2 безопасных. Projected-обход проверяется и вживую в `make verify N=02`. Запуск без кластера: `make policy-test`.
 
 ## Ограничения
 
-Политика не лечит уже выданные токены и не заменяет минимальные права (RBAC). Роль `webapp-reader` в уязвимом манифесте нарочно слишком широкая.
+Политика не лечит уже выданные токены и не заменяет минимальные права (RBAC). Роль `webapp-reader` в уязвимом манифесте нарочно слишком широкая. Метку-исключение ставит автор пода, поэтому политика защищает от ошибок и от атакующего внутри пода, но не от того, кто сам умеет создавать поды. Чтение секретов и обращения к API видны только как соединение из контейнера; точная детекция вызовов API (кто, какой ресурс) это аудит Kubernetes и плагин `k8saudit`, в лабе его нет.

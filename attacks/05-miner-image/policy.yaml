@@ -1,10 +1,13 @@
 # Политика 05a: базовая гигиена контейнера.
 # readOnlyRootFilesystem не даёт дропперу записать бинарник, runAsNonRoot и
-# drop ALL режут привилегии. Набор взят из Pod Security Standards "restricted".
+# drop ALL режут привилегии. Это подмножество Pod Security Standards "restricted"
+# (нет seccompProfile, ограничения типов томов и т.д.), а не полный профиль.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: lab-05a-require-hardened-container
+  labels:
+    app.kubernetes.io/part-of: k8s-security-lab
   annotations:
     lab/scenario: "05"
     lab/mitre: "T1496"
@@ -21,12 +24,13 @@ spec:
       - apiGroups: [""]
         apiVersions: ["v1"]
         operations: ["CREATE", "UPDATE"]
-        resources: ["pods"]
+        resources: ["pods", "pods/ephemeralcontainers"]
   variables:
     - name: allContainers
       expression: >-
         object.spec.containers +
-        (has(object.spec.initContainers) ? object.spec.initContainers : [])
+        (has(object.spec.initContainers) ? object.spec.initContainers : []) +
+        (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers : [])
   validations:
     - expression: >-
         variables.allContainers.all(c,

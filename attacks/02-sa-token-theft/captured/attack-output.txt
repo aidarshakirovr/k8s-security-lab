@@ -1,8 +1,8 @@
 == 1. Токен смонтирован в контейнер
 total 0
-lrwxrwxrwx    1 root     root            13 Dec  4 11:07 ca.crt -> ..data/ca.crt
-lrwxrwxrwx    1 root     root            16 Dec  4 11:07 namespace -> ..data/namespace
-lrwxrwxrwx    1 root     root            12 Dec  4 11:07 token -> ..data/token
+lrwxrwxrwx    1 root     root            13 Dec  4 11:39 ca.crt -> ..data/ca.crt
+lrwxrwxrwx    1 root     root            16 Dec  4 11:39 namespace -> ..data/namespace
+lrwxrwxrwx    1 root     root            12 Dec  4 11:39 token -> ..data/token
 
 eyJhbGci
 ... (токен обрезан)
@@ -11,6 +11,7 @@ eyJhbGci
     "username": "YXBw"
 --- расшифровка password:
 Sup3rS3cret-lab-only
+ATTACK-RESULT: success
 == 3. Разведка: что ещё можно (чтение подов, а kube-system запрещено)
 pods in lab: HTTP 200
 secrets in kube-system: HTTP 403

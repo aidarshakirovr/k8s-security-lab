@@ -6,3 +6,4 @@ payments
 /etc/app-secrets/db-password: pr0d-DB-pass-lab-only
 == 3. Переменные окружения процесса 1 (ключ API)
 API_KEY=lab-only-api-key-000000
+ATTACK-RESULT: success

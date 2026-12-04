@@ -26,13 +26,13 @@ MITRE ATT&CK for Containers: **T1611 Escape to Host**
 | `LAB Host escape tooling in container` | `falco/lab-rules.yaml` | `chroot` и `nsenter` в контейнере |
 | `LAB Write to host filesystem mounted into container` | `falco/lab-rules.yaml` | запись в `/host/...` |
 | `Read sensitive file untrusted` | стандартное | чтение `/etc/shadow` |
-| `LAB Shell spawned by exec in container` | `falco/lab-rules.yaml` | shell, запущенный через exec |
+| `LAB Shell spawned in container` | `falco/lab-rules.yaml` | shell не как процесс 1 (эвристика, см. ограничения) |
 
 Реальные алерты, снятые с кластера: [`captured/falco-alerts.txt`](captured/falco-alerts.txt).
 
 ## Как это блокирует Kyverno
 
-`policy.yaml`, `lab-01-disallow-privileged-hostpath`: запрещает `privileged`, тома `hostPath`, `hostPID`, `hostIPC`, `hostNetwork` (в том числе в init и ephemeral-контейнерах).
+`policy.yaml`, `lab-01-disallow-privileged-hostpath`: запрещает `privileged`, тома `hostPath`, `hostPID`, `hostIPC`, `hostNetwork`. Проверяются контейнеры, init и ephemeral-контейнеры; политика привязана к `pods` и к подресурсу `pods/ephemeralcontainers`, поэтому `kubectl debug --profile=sysadmin` (privileged ephemeral-контейнер) тоже отклоняется. Через автогенерацию Kyverno она действует и на Deployment и другие контроллеры.
 
 Безопасный вариант манифеста: [`hardened.yaml`](hardened.yaml).
 
@@ -40,8 +40,8 @@ MITRE ATT&CK for Containers: **T1611 Escape to Host**
 
 ## Тесты
 
-`tests/kyverno-test.yaml`: уязвимый под отклоняется, безопасный проходит. Запуск без кластера: `make policy-test`.
+`tests/kyverno-test.yaml`: по одному плохому поду на каждую проверку (privileged в обычном, init и ephemeral-контейнере, hostPath, hostPID, hostIPC, hostNetwork) и два безопасных. Живые проверки в `make verify N=01`: `kubectl debug --profile=sysadmin` отклонён, privileged-Deployment отклонён, под с hostPID вне `lab=true` не затронут. Запуск без кластера: `make policy-test`.
 
 ## Ограничения
 
-Политика не знает про легитимные системные поды. Она включена только в неймспейсах с меткой `lab=true`. В реальном кластере системные namespace исключают и делают явные `PolicyException`.
+Политика включена только в неймспейсах с меткой `lab=true` (проверено вживую: под с hostPID в `default` создаётся). В реальном кластере системные namespace исключают и делают явные `PolicyException`. Под `debug-tools` из `hardened.yaml` проходит все политики лабы разом (`make verify-all`).

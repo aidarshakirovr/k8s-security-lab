@@ -1,10 +1,13 @@
 # Политика 02: поды не получают токен сервисного аккаунта по умолчанию.
 # Если приложению токен нужен, под помечается меткой lab/allow-sa-token=true
-# (осознанное исключение, которое видно в ревью).
+# (осознанное исключение, которое видно в ревью; метку ставит автор пода, так что
+# это защита от ошибок и от атакующего внутри пода, но не от того, кто умеет создавать поды).
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: lab-02-require-no-automount-sa-token
+  labels:
+    app.kubernetes.io/part-of: k8s-security-lab
   annotations:
     lab/scenario: "02"
     lab/mitre: "T1552.007"
@@ -21,14 +24,25 @@ spec:
       - apiGroups: [""]
         apiVersions: ["v1"]
         operations: ["CREATE", "UPDATE"]
-        resources: ["pods"]
+        resources: ["pods", "pods/ephemeralcontainers"]
+  variables:
+    - name: allowed
+      expression: >-
+        has(object.metadata.labels) &&
+        'lab/allow-sa-token' in object.metadata.labels &&
+        object.metadata.labels['lab/allow-sa-token'] == 'true'
   validations:
     - expression: >-
-        (has(object.metadata.labels) &&
-         'lab/allow-sa-token' in object.metadata.labels &&
-         object.metadata.labels['lab/allow-sa-token'] == 'true') ||
+        variables.allowed ||
         (has(object.spec.automountServiceAccountToken) &&
          object.spec.automountServiceAccountToken == false)
       message: >-
         Автомонтирование токена сервисного аккаунта запрещено (T1552.007).
         Укажите automountServiceAccountToken: false или осознанно добавьте метку lab/allow-sa-token=true.
+    - expression: >-
+        variables.allowed || !has(object.spec.volumes) ||
+        object.spec.volumes.all(v, !has(v.projected) ||
+          !v.projected.sources.exists(src, has(src.serviceAccountToken)))
+      message: >-
+        Projected-том с serviceAccountToken запрещён (T1552.007): это обходной путь
+        к токену при automountServiceAccountToken: false.

@@ -1,10 +1,14 @@
-# Политика 05b: образы только из доверенных реестров и только с явным тегом.
+# Политика 05b: образы только из доверенных реестров и только с явным тегом или digest.
+# Тег мутабелен (его можно переопределить в реестре), надёжная защита это digest;
+# политика его не требует, но принимает.
 # Список реестров правится под себя. Образ без реестра (busybox:1.36) считается
 # неоднозначным и тоже запрещён: пишите docker.io/library/busybox:1.36.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   name: lab-05b-trusted-registries-only
+  labels:
+    app.kubernetes.io/part-of: k8s-security-lab
   annotations:
     lab/scenario: "05"
     lab/mitre: "T1204.003"
@@ -21,12 +25,13 @@ spec:
       - apiGroups: [""]
         apiVersions: ["v1"]
         operations: ["CREATE", "UPDATE"]
-        resources: ["pods"]
+        resources: ["pods", "pods/ephemeralcontainers"]
   variables:
     - name: allContainers
       expression: >-
         object.spec.containers +
-        (has(object.spec.initContainers) ? object.spec.initContainers : [])
+        (has(object.spec.initContainers) ? object.spec.initContainers : []) +
+        (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers : [])
   validations:
     - expression: >-
         variables.allContainers.all(c,

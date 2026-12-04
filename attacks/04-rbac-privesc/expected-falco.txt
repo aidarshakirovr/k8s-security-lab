@@ -1,0 +1,2 @@
+Service account token read
+Container talks to Kubernetes API

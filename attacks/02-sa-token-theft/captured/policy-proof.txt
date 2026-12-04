@@ -15,3 +15,8 @@ OK: заблокировано Kyverno (vulnerable.yaml)
 + kubectl apply -f attacks/02-sa-token-theft/hardened.yaml
 pod/webapp created
 OK: разрешено (hardened.yaml)
+
+== Projected-том с токеном при automount=false должен быть отклонён
++ kubectl apply -f -
+admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy lab-02-require-no-automount-sa-token failed: Projected-том с serviceAccountToken запрещён (T1552.007): это обходной путь к токену при automountServiceAccountToken: false.
+OK: заблокировано Kyverno (projected serviceAccountToken)
