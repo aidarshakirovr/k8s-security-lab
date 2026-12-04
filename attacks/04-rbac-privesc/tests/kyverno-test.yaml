@@ -1,0 +1,26 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: lab-04
+policies:
+  - ../policy.yaml
+  - ../policy-clusterrole.yaml
+resources:
+  - resources.yaml
+results:
+  - policy: lab-04a-deny-cluster-admin-to-sa
+    isValidatingPolicy: true
+    resources: [ci-runner-pwn]
+    result: fail
+  - policy: lab-04a-deny-cluster-admin-to-sa
+    isValidatingPolicy: true
+    resources: [ci-runner-ok, admins-group]
+    result: pass
+  - policy: lab-04b-no-privesc-verbs-in-clusterrole
+    isValidatingPolicy: true
+    resources: [lab-ci-deployer, lab-wildcard]
+    result: fail
+  - policy: lab-04b-no-privesc-verbs-in-clusterrole
+    isValidatingPolicy: true
+    resources: [lab-ci-safe]
+    result: pass

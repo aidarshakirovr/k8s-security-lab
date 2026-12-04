@@ -1,0 +1,8 @@
+== 1. Заходим в продовый контейнер через exec
+uid=0(root) gid=0(root) groups=0(root),10(wheel)
+payments
+== 2. Читаем смонтированные секреты
+/etc/app-secrets/api-key: lab-only-api-key-000000
+/etc/app-secrets/db-password: pr0d-DB-pass-lab-only
+== 3. Переменные окружения процесса 1 (ключ API)
+API_KEY=lab-only-api-key-000000

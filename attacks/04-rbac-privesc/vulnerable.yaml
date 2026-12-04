@@ -1,0 +1,50 @@
+# Уязвимая RBAC-конфигурация: служебному аккаунту CI выдали право создавать
+# ClusterRoleBinding и глагол bind. Это прямой путь до cluster-admin.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ci-runner
+  namespace: lab
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: lab-ci-deployer
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "create", "update", "patch"]
+  # Ошибка конфигурации: эти два правила дают эскалацию привилегий.
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["clusterrolebindings"]
+    verbs: ["create", "get", "list"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["clusterroles"]
+    verbs: ["bind"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: lab-ci-deployer
+subjects:
+  - kind: ServiceAccount
+    name: ci-runner
+    namespace: lab
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: lab-ci-deployer
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ci-runner
+  namespace: lab
+  labels:
+    app: ci-runner
+spec:
+  serviceAccountName: ci-runner
+  containers:
+    - name: runner
+      image: curlimages/curl:8.11.1
+      command: ["sleep", "3600"]

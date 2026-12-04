@@ -1,0 +1,39 @@
+# Политика 05b: образы только из доверенных реестров и только с явным тегом.
+# Список реестров правится под себя. Образ без реестра (busybox:1.36) считается
+# неоднозначным и тоже запрещён: пишите docker.io/library/busybox:1.36.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: lab-05b-trusted-registries-only
+  annotations:
+    lab/scenario: "05"
+    lab/mitre: "T1204.003"
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        lab: "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.containers +
+        (has(object.spec.initContainers) ? object.spec.initContainers : [])
+  validations:
+    - expression: >-
+        variables.allContainers.all(c,
+          c.image.matches('^(docker\\.io/library/|registry\\.k8s\\.io/|ghcr\\.io/aidarshakirovr/)'))
+      message: "Образ не из доверенного реестра (docker.io/library, registry.k8s.io, ghcr.io/aidarshakirovr) (T1204.003)."
+    - expression: >-
+        variables.allContainers.all(c,
+          c.image.matches(':[A-Za-z0-9_.-]+$') && !c.image.endsWith(':latest') ||
+          c.image.contains('@sha256:'))
+      message: "Нужен фиксированный тег или digest, :latest запрещён."

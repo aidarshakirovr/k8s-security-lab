@@ -1,0 +1,20 @@
+[lab] сценарий 05-miner-image: применяю политики
+NAME                                 AGE   READY
+lab-05a-require-hardened-container   8s    true
+lab-05b-trusted-registries-only      8s    true
+
+== Уязвимый манифест должен быть отклонён
++ kubectl apply -f attacks/05-miner-image/vulnerable.yaml
+admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy lab-05a-require-hardened-container failed: Нужен readOnlyRootFilesystem: true, иначе вредонос может записать себя на диск (T1496).
+OK: заблокировано Kyverno (vulnerable.yaml)
+
+== Безопасный манифест должен пройти
++ kubectl apply -f attacks/05-miner-image/hardened.yaml
+pod/worker created
+OK: разрешено (hardened.yaml)
+
+
+== Образ из недоверенного реестра должен быть отклонён
++ kubectl -n lab run evil --image=quay.io/evil/xmrig:latest --restart=Never
+Error from server: admission webhook "vpol.validate.kyverno.svc-fail" denied the request: Policy lab-05b-trusted-registries-only failed: Образ не из доверенного реестра (docker.io/library, registry.k8s.io, ghcr.io/aidarshakirovr) (T1204.003).; Policy lab-05a-require-hardened-container failed: Нужен readOnlyRootFilesystem: true, иначе вредонос может записать себя на диск (T1496).
+OK: заблокировано Kyverno (quay.io/evil/xmrig:latest)

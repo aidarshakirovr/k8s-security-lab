@@ -1,0 +1,6 @@
+11:07:38.866115626: Notice Shell spawned in container (cmd=sh -c id; hostname parent=runc container=app pod=payments ns=lab-prod)
+11:07:38.943416793: Notice Shell spawned in container (cmd=sh -c for f in /etc/app-secrets/*; do echo \"$f: $(cat $f)\"; done parent=runc container=app pod=payments ns=lab-prod)
+11:07:38.944645800: Warning Application secret read (file=/etc/app-secrets/api-key cmd=cat /etc/app-secrets/api-key container=app pod=payments ns=lab-prod)
+11:07:38.945395665: Warning Application secret read (file=/etc/app-secrets/db-password cmd=cat /etc/app-secrets/db-password container=app pod=payments ns=lab-prod)
+11:07:39.005421311: Notice Shell spawned in container (cmd=sh -c cat /proc/1/environ | tr \"\\0\" \"\\n\" | grep API_KEY parent=runc container=app pod=payments ns=lab-prod)
+11:07:39.006600866: Warning Application secret read (file=/proc/1/environ cmd=cat /proc/1/environ container=app pod=payments ns=lab-prod)

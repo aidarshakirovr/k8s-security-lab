@@ -1,0 +1,28 @@
+# Политика 04a: запрет привязывать cluster-admin к сервисным аккаунтам.
+# Блокирует саму эскалацию в момент создания binding, даже если RBAC настроен неверно.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: lab-04a-deny-cluster-admin-to-sa
+  annotations:
+    lab/scenario: "04"
+    lab/mitre: "T1098.006"
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["rbac.authorization.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["clusterrolebindings", "rolebindings"]
+  validations:
+    - expression: >-
+        object.roleRef.name != 'cluster-admin' ||
+        !has(object.subjects) ||
+        !object.subjects.exists(s, s.kind == 'ServiceAccount')
+      message: >-
+        Привязка cluster-admin к ServiceAccount запрещена (T1098.006).
+        Выдайте узкую роль или оформите исключение через PolicyException.

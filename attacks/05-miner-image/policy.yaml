@@ -1,0 +1,53 @@
+# Политика 05a: базовая гигиена контейнера.
+# readOnlyRootFilesystem не даёт дропперу записать бинарник, runAsNonRoot и
+# drop ALL режут привилегии. Набор взят из Pod Security Standards "restricted".
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: lab-05a-require-hardened-container
+  annotations:
+    lab/scenario: "05"
+    lab/mitre: "T1496"
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        lab: "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.containers +
+        (has(object.spec.initContainers) ? object.spec.initContainers : [])
+  validations:
+    - expression: >-
+        variables.allContainers.all(c,
+          has(c.securityContext) && has(c.securityContext.readOnlyRootFilesystem) &&
+          c.securityContext.readOnlyRootFilesystem == true)
+      message: "Нужен readOnlyRootFilesystem: true, иначе вредонос может записать себя на диск (T1496)."
+    - expression: >-
+        variables.allContainers.all(c,
+          (has(c.securityContext) && has(c.securityContext.runAsNonRoot) &&
+           c.securityContext.runAsNonRoot == true) ||
+          (has(object.spec.securityContext) && has(object.spec.securityContext.runAsNonRoot) &&
+           object.spec.securityContext.runAsNonRoot == true))
+      message: "Нужен runAsNonRoot: true."
+    - expression: >-
+        variables.allContainers.all(c,
+          has(c.securityContext) && has(c.securityContext.capabilities) &&
+          has(c.securityContext.capabilities.drop) &&
+          'ALL' in c.securityContext.capabilities.drop)
+      message: "Нужно capabilities.drop: [ALL]."
+    - expression: >-
+        variables.allContainers.all(c,
+          has(c.securityContext) && has(c.securityContext.allowPrivilegeEscalation) &&
+          c.securityContext.allowPrivilegeEscalation == false)
+      message: "Нужен allowPrivilegeEscalation: false."

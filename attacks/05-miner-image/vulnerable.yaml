@@ -1,0 +1,23 @@
+# Имитация заражённого пода: корневая ФС доступна на запись, запуск от root.
+# Скрипт "дроппера" копирует бинарник в /tmp и запускает его с аргументами
+# в стиле майнера (stratum+tcp). Реального майнера и сетевых соединений нет:
+# для Falco важны только имя процесса, путь запуска и командная строка.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: miner-sim
+  namespace: lab
+  labels:
+    app: miner-sim
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: worker
+      image: docker.io/library/busybox:1.36
+      command:
+        - sh
+        - -c
+        - |
+          mkdir -p /tmp/.cache
+          cp /bin/busybox /tmp/.cache/busybox
+          exec /tmp/.cache/busybox sh -c 'sleep 3600' stratum+tcp://pool.minexmr.example:4444 --donate-level=1

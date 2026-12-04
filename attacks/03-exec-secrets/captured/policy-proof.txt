@@ -1,0 +1,26 @@
+[lab] сценарий 03-exec-secrets: применяю политики
+NAME                               AGE   READY
+lab-03-deny-exec-in-protected-ns   8s    true
+lab-03b-no-secrets-in-env          8s    true
+
+== Уязвимый манифест должен быть отклонён
++ kubectl apply -f attacks/03-exec-secrets/vulnerable.yaml
+secret/payments-secrets created
+admission webhook "vpol.validate.kyverno.svc-fail-46be4ead" denied the request: Policy lab-03b-no-secrets-in-env failed: Секреты в переменных окружения запрещены (T1552.001). Монтируйте секрет как том.
+OK: заблокировано Kyverno (vulnerable.yaml)
+
+== Безопасный манифест должен пройти
++ kubectl apply -f attacks/03-exec-secrets/hardened.yaml
+secret/payments-secrets configured
+pod/payments created
+OK: разрешено (hardened.yaml)
+
+== kubectl exec в защищённый неймспейс должен быть отклонён
++ kubectl -n lab-prod exec payments -- cat /etc/app-secrets/api-key
+error: unable to upgrade connection: admission webhook "vpol.validate.kyverno.svc-fail-569ef37e" denied the request: Policy lab-03-deny-exec-in-protected-ns failed: kubectl exec и attach в защищённом неймспейсе запрещены (T1609). Для отладки используйте kubectl debug с ephemeral-контейнером через break-glass процедуру.
+OK: заблокировано Kyverno (exec в lab-prod)
+
+== exec в обычный неймспейс lab остаётся разрешённым
++ kubectl -n lab exec exec-ok -- id
+uid=0(root) gid=0(root) groups=0(root),10(wheel)
+OK: разрешено (exec в lab)

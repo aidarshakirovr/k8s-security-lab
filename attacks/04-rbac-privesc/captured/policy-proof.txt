@@ -1,0 +1,31 @@
+[lab] сценарий 04-rbac-privesc: применяю политики
+NAME                                      AGE   READY
+lab-04a-deny-cluster-admin-to-sa          8s    true
+lab-04b-no-privesc-verbs-in-clusterrole   8s    true
+
+== Уязвимый манифест должен быть отклонён
++ kubectl apply -f attacks/04-rbac-privesc/vulnerable.yaml
+serviceaccount/ci-runner created
+clusterrolebinding.rbac.authorization.k8s.io/lab-ci-deployer created
+pod/ci-runner created
+admission webhook "vpol.validate.kyverno.svc-fail-finegrained-lab-04b-no-privesc-verbs-in-clusterrole" denied the request: Policy lab-04b-no-privesc-verbs-in-clusterrole failed: В ClusterRole запрещены глаголы bind, escalate, impersonate и wildcard (T1098.006).
+OK: заблокировано Kyverno (vulnerable.yaml)
+
+== Безопасный манифест должен пройти
++ kubectl apply -f attacks/04-rbac-privesc/hardened.yaml
+serviceaccount/ci-runner unchanged
+clusterrole.rbac.authorization.k8s.io/lab-ci-deployer created
+clusterrolebinding.rbac.authorization.k8s.io/lab-ci-deployer unchanged
+OK: разрешено (hardened.yaml)
+
+== Политика 04b снята, опасная RBAC-конфигурация применена. Запускаем атаку: её должна остановить 04a
+== 1. До эскалации: читаем секреты всех неймспейсов
+HTTP 403
+== 2. Создаём ClusterRoleBinding на cluster-admin для самих себя
+  "kind": "Status",
+  "message": "admission webhook \"vpol.validate.kyverno.svc-fail\" denied the request: Policy lab-04a-deny-cluster-admin-to-sa failed: Привязка cluster-admin к ServiceAccount запрещена (T1098.006). Выдайте узкую роль или оформите исключение через PolicyException.",
+  "code": 400
+== 3. После эскалации: читаем секреты всех неймспейсов
+HTTP 403
+секреты всех неймспейсов (первые имена):
+OK: ClusterRoleBinding на cluster-admin не создан, эскалация заблокирована Kyverno

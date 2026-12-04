@@ -1,0 +1,26 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: lab-05
+policies:
+  - ../policy.yaml
+  - ../policy-registry.yaml
+resources:
+  - resources.yaml
+results:
+  - policy: lab-05a-require-hardened-container
+    isValidatingPolicy: true
+    resources: [miner-sim]
+    result: fail
+  - policy: lab-05a-require-hardened-container
+    isValidatingPolicy: true
+    resources: [hardened-worker]
+    result: pass
+  - policy: lab-05b-trusted-registries-only
+    isValidatingPolicy: true
+    resources: [evil-registry, untagged-short-name]
+    result: fail
+  - policy: lab-05b-trusted-registries-only
+    isValidatingPolicy: true
+    resources: [miner-sim, hardened-worker, pinned-digest]
+    result: pass

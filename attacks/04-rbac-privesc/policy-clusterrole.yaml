@@ -1,0 +1,34 @@
+# Политика 04b: в ClusterRole нельзя bind, escalate, impersonate и "*".
+# Это превентивная проверка самой ошибки конфигурации RBAC.
+# Системные роли (system:, kyverno*, admin, edit, view, cluster-admin) исключены.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: lab-04b-no-privesc-verbs-in-clusterrole
+  annotations:
+    lab/scenario: "04"
+    lab/mitre: "T1098.006"
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["rbac.authorization.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["clusterroles"]
+  matchConditions:
+    - name: skip-system-roles
+      expression: >-
+        !(object.metadata.name.startsWith('system:') ||
+          object.metadata.name.startsWith('kyverno') ||
+          object.metadata.name in ['cluster-admin', 'admin', 'edit', 'view'])
+  validations:
+    - expression: >-
+        !has(object.rules) || object.rules.all(r,
+          (!has(r.verbs) || !r.verbs.exists(v, v in ['bind', 'escalate', 'impersonate', '*'])) &&
+          (!has(r.resources) || !r.resources.exists(x, x == '*')))
+      message: >-
+        В ClusterRole запрещены глаголы bind, escalate, impersonate и wildcard (T1098.006).
