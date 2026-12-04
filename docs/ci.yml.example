@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: yamllint, falco rules, kyverno test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Установить yamllint
+        run: pip install yamllint
+
+      - name: Установить Kyverno CLI
+        run: |
+          VER=v1.20.0
+          curl -sL "https://github.com/kyverno/kyverno/releases/download/${VER}/kyverno-cli_${VER}_linux_x86_64.tar.gz" | tar xz kyverno
+          sudo mv kyverno /usr/local/bin/
+          kyverno version
+
+      - name: Линтеры и валидация правил Falco
+        run: scripts/lint.sh
+
+      - name: Тесты политик (kyverno test)
+        run: scripts/test-policies.sh
+
+  e2e:
+    name: kind + Falco + Kyverno (ручной запуск)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - name: Поднять лабу
+        run: make up
+      - name: Проверить политики
+        run: |
+          for n in 01 02 03 04 05; do scripts/verify.sh "$n"; done
