@@ -1,0 +1,16 @@
+# Метка lab=true включает на неймспейсе политики лабы.
+# exec-protected=true включает политику запрета kubectl exec (сценарий 03).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab
+  labels:
+    lab: "true"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab-prod
+  labels:
+    lab: "true"
+    exec-protected: "true"

@@ -1,0 +1,19 @@
+# Falco в kind: modern eBPF, без falcoctl (в lab правила лежат в репозитории).
+driver:
+  kind: modern_ebpf
+tty: true
+falcoctl:
+  artifact:
+    install:
+      enabled: false
+    follow:
+      enabled: false
+collectors:
+  kubernetes:
+    enabled: false
+falcosidekick:
+  enabled: false
+# По умолчанию Falco срабатывает только первым подошедшим правилом на событие.
+# В лабе нужны и стандартные, и кастомные правила на одно и то же событие.
+falco:
+  rule_matching: all

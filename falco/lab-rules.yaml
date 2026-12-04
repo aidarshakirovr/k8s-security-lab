@@ -1,0 +1,126 @@
+# Кастомные правила Falco для k8s-security-lab.
+# Дополняют стандартные правила Falco. Все правила смотрят только на
+# неймспейсы lab и lab-prod, чтобы не шуметь на системных подах.
+# Загрузка: helm ... --set-file 'customRules.lab-rules\.yaml=falco/lab-rules.yaml'
+
+- macro: lab_ns
+  condition: (k8s.ns.name in (lab, lab-prod))
+
+- macro: lab_container
+  condition: (container.id != host and lab_ns)
+
+- macro: lab_spawned_process
+  condition: (evt.type in (execve, execveat) and evt.rawres = 0 and lab_container)
+
+- list: lab_shell_binaries
+  items: [sh, bash, ash, dash, zsh]
+
+# Адрес API-сервера внутри кластера. В kind по умолчанию 10.96.0.1.
+- macro: lab_k8s_api_dest
+  condition: (fd.sip = "10.96.0.1" and fd.sport = 443)
+
+# --- 01: побег из привилегированного контейнера ---------------------------
+
+- rule: LAB Host escape tooling in container
+  desc: >
+    В контейнере запущен chroot или nsenter. Так обычно уходят на хост
+    из привилегированного пода или пода с hostPath.
+  condition: lab_spawned_process and proc.name in (chroot, nsenter)
+  output: >
+    Host escape tooling in container (cmd=%proc.cmdline user=%user.name
+    container=%container.name image=%container.image.repository
+    pod=%k8s.pod.name ns=%k8s.ns.name privileged=%container.privileged)
+  priority: CRITICAL
+  tags: [container, mitre_privilege_escalation, T1611, lab-01]
+
+- rule: LAB Write to host filesystem mounted into container
+  desc: Запись в хостовую файловую систему через hostPath, смонтированный в /host.
+  condition: >
+    evt.type in (open, openat, openat2) and
+    (evt.arg.flags contains O_WRONLY or evt.arg.flags contains O_RDWR) and
+    lab_container and fd.name startswith /host/
+  output: >
+    Write to host filesystem from container (file=%fd.name cmd=%proc.cmdline
+    container=%container.name pod=%k8s.pod.name ns=%k8s.ns.name
+    privileged=%container.privileged)
+  priority: CRITICAL
+  tags: [container, filesystem, mitre_privilege_escalation, T1611, lab-01]
+
+# --- 02: кража токена сервисного аккаунта и вызовы API -------------------
+
+- rule: LAB Service account token read in container
+  desc: Чтение токена сервисного аккаунта внутри контейнера.
+  condition: >
+    evt.type in (open, openat, openat2) and
+    evt.arg.flags contains O_RDONLY and lab_container and
+    fd.name contains "secrets/kubernetes.io/serviceaccount/" and
+    fd.name endswith "/token"
+  output: >
+    Service account token read (file=%fd.name cmd=%proc.cmdline
+    container=%container.name pod=%k8s.pod.name ns=%k8s.ns.name)
+  priority: WARNING
+  tags: [container, mitre_credential_access, T1552.007, lab-02]
+
+- rule: LAB Container connects to Kubernetes API
+  desc: Контейнер в lab обращается к API-серверу. Для обычных приложений это нетипично.
+  condition: >
+    evt.type = connect and lab_container and
+    lab_k8s_api_dest and proc.name in (curl, wget, kubectl, python, python3, nc)
+  output: >
+    Container talks to Kubernetes API (cmd=%proc.cmdline dest=%fd.sip:%fd.sport
+    container=%container.name pod=%k8s.pod.name ns=%k8s.ns.name)
+  priority: WARNING
+  tags: [container, network, mitre_discovery, T1613, lab-02, lab-04]
+
+# --- 03: shell в контейнере и чтение секретов ----------------------------
+
+- rule: LAB Shell spawned by exec in container
+  desc: Интерактивный или одноразовый shell, запущенный через kubectl exec.
+  condition: >
+    lab_spawned_process and proc.name in (lab_shell_binaries) and
+    proc.vpid != 1 and proc.pname in (runc, containerd-shim, containerd-shim-runc-v2, sh, bash)
+  output: >
+    Shell spawned in container (cmd=%proc.cmdline parent=%proc.pname
+    container=%container.name pod=%k8s.pod.name ns=%k8s.ns.name)
+  priority: NOTICE
+  tags: [container, shell, mitre_execution, T1609, lab-03]
+
+- rule: LAB Application secret read in container
+  desc: Чтение смонтированных секретов приложения или переменных окружения процесса 1.
+  condition: >
+    evt.type in (open, openat, openat2) and
+    evt.arg.flags contains O_RDONLY and lab_container and
+    (fd.name startswith /etc/app-secrets/ or fd.name glob /proc/*/environ) and
+    proc.vpid != 1
+  output: >
+    Application secret read (file=%fd.name cmd=%proc.cmdline
+    container=%container.name pod=%k8s.pod.name ns=%k8s.ns.name)
+  priority: WARNING
+  tags: [container, mitre_credential_access, T1552.001, lab-03]
+
+# --- 05: майнер-подобная активность --------------------------------------
+
+- rule: LAB Execution from writable temp dir in container
+  desc: Запуск бинарника из /tmp или /dev/shm. Типичный след скачанного майнера.
+  condition: >
+    lab_spawned_process and
+    (proc.exe startswith /tmp/ or proc.exe startswith /dev/shm/ or
+     proc.exe startswith /var/tmp/)
+  output: >
+    Binary executed from temp dir (exe=%proc.exe cmd=%proc.cmdline
+    container=%container.name image=%container.image.repository
+    pod=%k8s.pod.name ns=%k8s.ns.name)
+  priority: WARNING
+  tags: [container, mitre_execution, T1204, lab-05]
+
+- rule: LAB Miner-like command line in container
+  desc: В командной строке видны признаки майнера (stratum, пул, имена xmrig/minerd).
+  condition: >
+    lab_spawned_process and
+    (proc.cmdline contains "stratum+tcp" or proc.cmdline contains "stratum+ssl" or
+     proc.name in (xmrig, minerd, cpuminer, kdevtmpfsi))
+  output: >
+    Miner-like process (cmd=%proc.cmdline container=%container.name
+    image=%container.image.repository pod=%k8s.pod.name ns=%k8s.ns.name)
+  priority: CRITICAL
+  tags: [container, mitre_impact, T1496, lab-05]

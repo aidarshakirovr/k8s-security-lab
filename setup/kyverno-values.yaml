@@ -1,0 +1,10 @@
+# Kyverno в минимальной конфигурации для лабы: только admission-controller
+# (этого достаточно для блокировки на admission), одна реплика.
+admissionController:
+  replicas: 1
+backgroundController:
+  enabled: false
+cleanupController:
+  enabled: false
+reportsController:
+  enabled: false
