@@ -5,6 +5,7 @@ metadata:
 policies:
 - ../policy.yaml
 - ../policy-registry.yaml
+- ../policy-seccomp.yaml
 resources:
 - resources.yaml
 results:
@@ -19,6 +20,7 @@ results:
   - bad-init-weak
   - bad-ephemeral-weak
   - miner-sim
+  - bad-seccomp-init
   result: fail
 - policy: lab-05a-require-hardened-container
   isValidatingPolicy: true
@@ -31,6 +33,10 @@ results:
   - ok-k8s-registry
   - ok-digest-ghcr
   - ok-tag-and-digest
+  - bad-seccomp-unset
+  - bad-seccomp-unconfined
+  - ok-seccomp-pod
+  - ok-seccomp-container
   result: pass
 - policy: lab-05b-trusted-registries-only
   isValidatingPolicy: true
@@ -53,4 +59,23 @@ results:
   - miner-sim
   - bad-rootfs-writable
   - bad-privesc
+  - bad-seccomp-unset
+  - bad-seccomp-unconfined
+  - bad-seccomp-init
+  - ok-seccomp-pod
+  - ok-seccomp-container
+  result: pass
+- policy: lab-05c-require-seccomp
+  isValidatingPolicy: true
+  resources:
+  - bad-seccomp-unset
+  - bad-seccomp-unconfined
+  - bad-seccomp-init
+  - miner-sim
+  result: fail
+- policy: lab-05c-require-seccomp
+  isValidatingPolicy: true
+  resources:
+  - ok-seccomp-pod
+  - ok-seccomp-container
   result: pass

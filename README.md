@@ -95,7 +95,7 @@ error: unable to upgrade connection: admission webhook "vpol.validate.kyverno.sv
 Policy lab-03-deny-exec-in-protected-ns failed: kubectl exec, attach и kubectl debug (ephemeral-контейнеры) в защищённом неймспейсе запрещены (T1609). Отладка только через break-glass процедуру.
 ```
 
-Тесты политик: 77 проверок в `kyverno test` (10 + 6 + 7 + 24 + 30), все проходят (`make policy-test`). Для каждой политики есть плохие случаи по каждому условию отдельно, безопасные случаи и граничные (init и ephemeral-контейнеры, Group и User в binding). Проверка на мутацию: убрал по условию из политик, тесты это замечают.
+Тесты политик: 93 проверки в `kyverno test` (10 + 6 + 7 + 24 + 46), все проходят (`make policy-test`). Для каждой политики есть плохие случаи по каждому условию отдельно, безопасные случаи и граничные (init и ephemeral-контейнеры, Group и User в binding). Проверка на мутацию: убрал по условию из политик, тесты это замечают.
 
 ## Что проверено, а что нет
 
@@ -111,7 +111,7 @@ Policy lab-03-deny-exec-in-protected-ns failed: kubectl exec, attach и kubectl 
 - Workflow GitHub Actions ([`docs/ci.yml.example`](docs/ci.yml.example)): не запускался, потому что токен, которым публиковался репозиторий, не имеет права на `.github/workflows`. Положите файл в `.github/workflows/ci.yml` сами.
 - Детект на уровне API (`k8saudit`, аудит Kubernetes) не реализован, в лабе его нет. Поэтому Falco не видит саму смену RBAC в сценарии 04, а в сценариях 02 и 03 детект остаётся эвристикой по системным вызовам в контейнере (чтение токена, shell, обращения к API), а не фактом вызова `pods/exec` или `secrets.get`. Алерты можно получить и от легитимной активности, и наоборот exec без shell (`kubectl exec -- cat`) не даст алерта.
 - Политика запрета `exec` и `debug` проверяется только вживую (Kyverno CLI не вычисляет подресурсы `pods/exec` и `pods/ephemeralcontainers`).
-- Pod Security Standards не заменены целиком: 05a это подмножество профиля restricted. Тег образа мутабелен, надёжнее digest (политика 05b его принимает, но не требует).
+- Pod Security Standards не заменены целиком: 05a это подмножество профиля restricted. Тег образа мутабелен, надёжнее digest (политика 05b его принимает, но не требует). Политика 05c требует seccomp RuntimeDefault или Localhost; она покрыта `kyverno test`. Живой `make verify` с 05c на кластере в этом изменении не перезапускался, но `hardened.yaml` уже задаёт RuntimeDefault.
 - Лаба не проверяет имена ролей: исключение системных ролей в 04b задаётся по имени, роль с таким именем обходит проверку.
 
 ## Нюансы и грабли

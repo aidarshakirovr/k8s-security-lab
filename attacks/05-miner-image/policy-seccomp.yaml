@@ -1,0 +1,49 @@
+# Политика 05c: обязательный seccomp RuntimeDefault (или Localhost).
+# Это недостающая часть профиля Pod Security Standards "restricted":
+# 05a уже требует drop ALL, runAsNonRoot, readOnlyRootFilesystem и
+# allowPrivilegeEscalation=false, но без seccomp syscall-фильтр можно отключить.
+# Unconfined и отсутствие профиля отклоняются. Действует только в неймспейсах
+# с меткой lab=true. hardened.yaml уже задаёт RuntimeDefault на уровне пода.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: lab-05c-require-seccomp
+  labels:
+    app.kubernetes.io/part-of: k8s-security-lab
+  annotations:
+    lab/scenario: "05"
+    lab/mitre: "T1611"
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        lab: "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "pods/ephemeralcontainers"]
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.containers +
+        (has(object.spec.initContainers) ? object.spec.initContainers : []) +
+        (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers : [])
+    - name: podSeccompOk
+      expression: >-
+        has(object.spec.securityContext) &&
+        has(object.spec.securityContext.seccompProfile) &&
+        has(object.spec.securityContext.seccompProfile.type) &&
+        object.spec.securityContext.seccompProfile.type in ["RuntimeDefault", "Localhost"]
+  validations:
+    - expression: >-
+        variables.allContainers.all(c,
+          variables.podSeccompOk ||
+          (has(c.securityContext) && has(c.securityContext.seccompProfile) &&
+           has(c.securityContext.seccompProfile.type) &&
+           c.securityContext.seccompProfile.type in ["RuntimeDefault", "Localhost"]))
+      message: "Нужен seccompProfile.type RuntimeDefault или Localhost (PSS restricted). Unconfined и пустой профиль запрещены."
